@@ -7,6 +7,8 @@ Realtime pi statusline — one package mixing two ideas:
 
 Since 0.2.0 the line lives in the **native footer slot** (`ctx.ui.setFooter`) — pi's built-in `cwd │ tokens` footer is replaced, not duplicated. `/live-status off` restores the native footer.
 
+Since 0.3.4 the extension statuses that the replaced footer used to print (`setStatus`, e.g. pstack's running-agent line) are re-drawn above the prompt editor — see [Progress above the prompt](#progress-above-the-prompt).
+
 Gauges: fixed identity colors, all bold — context = cyan, `5h` = yellow, `7d` = green. Any gauge at 90%+ flips red.
 
 Survives `/reload` (singleton released on `session_shutdown`, footer reinstalled on `session_start`). `on/off` state persists across reloads.
@@ -54,6 +56,17 @@ pi -e github.com/pruge/pi-statusline-live
 | `⚡OpenCode Go 5h 7d 30d` | OpenCode Go API key (`/zen/go/v1/usage`; dashboard scrape as fallback). `rolling`/`weekly`/`monthly` → `5h`/`7d`/`30d` gauges |
 | `⚡Cline 5h 7d 30d` | ClinePass subscription — `api.cline.bot` `/api/v1/users/me/plan/usage-limits` gives the server-computed `percentUsed` + `resetsAt` per window (five_hour/weekly/monthly). One call, no client-side synthesis |
 | `$X spent · $Y left` | APInex wallet — `api.apinex.bond/v1/balance` gives `balance_usd` (wallet) + `api_key.spent_usd` (this key's spend). Money, not a window: text chip, no gauge. Optional `/ $Z cap` when the key has a spend limit |
+
+### Progress above the prompt
+
+`ctx.ui.setStatus()` values from other extensions — pstack's
+`pstack: 2 running · 4f1a9c02 now: bash npm test`, for example — belong to pi's built-in
+footer, and this package replaces that footer. They are re-drawn in a widget **above the
+editor** instead: one line per status, sorted by key, dim and truncated to the terminal
+width. Values come from `footerData.getExtensionStatuses()` at render time, so there is no
+subscription and no timer — `setStatus` already triggers a repaint. With no statuses the
+widget renders zero lines, so the prompt does not move, and `/live-status off` (native
+footer back) drops the widget since the native footer prints those lines itself.
 
 ## Commands
 
@@ -107,7 +120,7 @@ the live provider, the gauges drop). `src/quota-refresh.ts` owns both rules.
 No extra setup — reads what pi already has:
 
 - Anthropic: `~/.pi/agent/auth.json` (`anthropic` OAuth, `/login anthropic`). `sk-ant-api*` keys have no subscription usage → chip hidden.
-- Codex: pi auth `openai-codex` + `~/.codex/auth.json` account id.
+- Codex: pi auth `openai-codex` (access token + `accountId`), with `~/.codex/auth.json` as a read-only fallback for older installs. `av harden codex` keyring mode removes that file, so the pi auth `accountId` is the primary source.
 - OpenCode Go: pi auth `opencode-go` / `opencode` key (or `OPENCODE_API_KEY`) — no setup. Dashboard scrape (`OPENCODE_GO_WORKSPACE_ID` + `OPENCODE_GO_AUTH_COOKIE`, or `~/.config/opencode/opencode-quota/opencode-go.json`) stays as fallback for keys without API access.
 - Cline: pi auth `clinepass` OAuth token (or `CLINE_API_KEY`). Reuses the WorkOS login that `pi-clinepass-provider` stores in `~/.pi/agent/auth.json` / `~/.cline`; the token is read-only here — refreshing it would break the client's own next refresh (WorkOS refresh tokens are single-use). Needs a ClinePass plan; without a subscription the gauges stay hidden (`no-plan`), which is a subscription state, not a failure.
   - Two clients can own the token, so the footer keeps a candidate list and lets the **server** pick: `~/.cline/data/bridge-token.json` (published by `pi-cline-bridge`) → pi auth `clinepass` (refreshed by `pi-clinepass-provider`) → `~/.cline/data/settings/providers.json` → `CLINE_API_KEY`. A published key is only good while its client is running — measured 2026-10-28, an 83-minute-old bridge key answered `401` while pi's `clinepass` credential (44 minutes left) answered `200` with the real windows. All candidates rejected → `token-rejected`; a `200` with no windows → `no-plan`.

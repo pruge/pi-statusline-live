@@ -22,6 +22,11 @@ test("codexWindows — 실측 used_percent 를 남은 퍼센트로 뒤집고 5h/
 	]);
 });
 
+test("codexWindows — primary_window 하나가 7일 창이면 5h 로 오라벨하지 않는다", () => {
+	const out = codexWindows({ rate_limit: { primary_window: { used_percent: 44, limit_window_seconds: 604800, reset_at: 1793774829 }, secondary_window: null } });
+	assert.deepEqual(out, [{ label: "7d", remainPct: 56, resetsAt: 1793774829000 }]);
+});
+
 test("codexWindows — 이미 남은 퍼센트로 보내는 변형도 같은 값으로 읽는다", () => {
 	const legacy = { rate_limits: { primary: { remaining_percent: 42, reset_at: 1789615956 }, secondary: { percent_left: 7, reset_at: 1790202756 } } };
 	assert.deepEqual(codexWindows(legacy).map((w) => w.remainPct), [42, 7]);

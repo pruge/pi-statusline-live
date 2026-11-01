@@ -5,6 +5,15 @@
  *  - @wierdbytes/pi-statusline (base UI: model / path / git / context / cost / tokens)
  *  - @latentminds/pi-quotas (realtime quota fetch: Anthropic 5h/7d, Codex 5h/7d, OpenCode Go 5h/7d/monthly)
  *
+ * 0.3.4: 프롬프트 위 진행 표시 — 이 패키지가 footer 슬롯을 대체하면서 다른 확장의
+ *   ctx.ui.setStatus() 값(pstack 의 "pstack: N running · <id> now: <tool>")이 화면에서
+ *   사라졌다. 같은 값을 입력창 위 위젯(aboveEditor)으로 다시 세운다 — 한 상태가 한 줄,
+ *   키 알파벳 순, dim + 폭 자르기. 값은 footerData.getExtensionStatuses() 를 render
+ *   시점에 읽는다(setStatus 가 requestRender 를 부르므로 구독·타이머 없음). 상태가 없으면
+ *   0줄이라 프롬프트 위 여백이 늘지 않고, footer 의 모델/토큰/쿼터/타이틀은 그대로다.
+ * 0.3.3: Codex account id 를 pi auth(`~/.pi/agent/auth.json` 의 openai-codex)에서도 읽는다.
+ *   `av harden codex`(keyring 모드)는 `~/.codex/auth.json` 을 삭제하므로, 그 파일만 보면
+ *   토큰은 있는데 accountId 가 없어 5h/7d 게이지가 사라진다. 기존 파일은 폴백으로 유지.
  * 0.3.2: ClinePass(pi-clinepass-provider) 게이지가 pi auth 의 토큰으로도 뜨게. 지금까지는
  *   pi-cline-bridge 가 발행한 키를 먼저 믿었는데, bridge 가 이번에 안 돌았으면 그 키는 이미
  *   회전된 토큰이라 401 이다(실측 2026-10-28: 발행 83분 경과 → 401, pi auth clinepass 44분
@@ -43,6 +52,7 @@
  */
 
 import { capChip } from "../src/cap-chip.ts";
+import { statusLines } from "../src/progress-strip.ts";
 import { contextGauge, type ContextGauge } from "../src/context-gauge.ts";
 import { cacheRatio, cacheReadLabel, cacheReadSuffix, cacheTone, cachePaint, colorForTone, GOOD_OPTIONS } from "../src/cache-segment.ts";
 import { clineTokenCandidates, probeTokens } from "../src/cline-token.ts";
@@ -365,20 +375,27 @@ function claudeBridgeToken(): string | undefined {
 }
 async function codexCreds(ctx: ExtensionContext): Promise<{ token?: string; accountId?: string }> {
   let token: string | undefined;
+  let accountId: string | undefined;
   try {
     const r: any = ctx.modelRegistry as any;
     token = await r?.authStorage?.getApiKey?.("openai-codex") ?? await r?.getApiKeyForProvider?.("openai-codex");
     const stored = r?.authStorage?.get?.("openai-codex") as any;
-    if (stored?.accountId) return { token, accountId: stored.accountId };
+    accountId = stored?.accountId;
   } catch { /* ignore */ }
-  if (!token) {
-    const auth = readJson(join(homedir(), ".pi", "agent", "auth.json"));
-    token = auth?.["openai-codex"]?.key ?? auth?.["openai-codex"]?.access;
+
+  // pi auth survives `av harden codex`: keyring mode removes ~/.codex/auth.json but keeps
+  // the OAuth credential (including accountId) in ~/.pi/agent/auth.json.
+  const piAuth = readJson(join(homedir(), ".pi", "agent", "auth.json"));
+  const piCodex = piAuth?.["openai-codex"];
+  if (!token) token = piCodex?.key ?? piCodex?.access;
+  if (!accountId) accountId = piCodex?.accountId ?? piCodex?.account_id;
+
+  // Older Codex CLI installs without keyring still keep the account id here; read-only fallback.
+  if (!token || !accountId) {
+    const codexAuth = readJson(join(homedir(), ".codex", "auth.json"));
+    if (!accountId) accountId = codexAuth?.tokens?.account_id ?? codexAuth?.tokens?.accountId;
+    if (!token) token = codexAuth?.tokens?.access_token ?? codexAuth?.tokens?.accessToken;
   }
-  let accountId: string | undefined;
-  const codexAuth = readJson(join(homedir(), ".codex", "auth.json"));
-  accountId = codexAuth?.tokens?.account_id ?? codexAuth?.tokens?.accountId;
-  if (!token) token = codexAuth?.tokens?.access_token ?? codexAuth?.tokens?.accessToken;
   return { token, accountId };
 }
 async function opencodeGoApiKey(ctx: ExtensionContext): Promise<string | undefined> {
@@ -808,6 +825,8 @@ const CACHE_COLOR_MODE_KEY = "__piStatuslineCacheColors";
 const CACHE_GOOD_CODE_KEY = "__piStatuslineCacheGood";
 /** render 안의 줄 위치 표식(문자 조각이 아니라 자리). */
 const SPLIT_MARK = "\u0000split\u0000";
+/** 프롬프트 위 진행 표시 위젯 키 — 다른 확장 상태와 섞이지 않게 패키지 이름을 쓴다. */
+const PROGRESS_WIDGET_KEY = "live-statusline-progress";
 
 export default function (pi: ExtensionAPI) {
   const g = globalThis as any;
@@ -826,6 +845,8 @@ export default function (pi: ExtensionAPI) {
   let spinTimer: ReturnType<typeof setInterval> | undefined;
   let quota: QuotaState = { at: 0, chips: [] };
   let tuiRef: { requestRender(): void } | undefined;
+  // footerData 는 setFooter 팩토리로만 들어온다 — 확장 상태(getExtensionStatuses)의 유일한 문.
+  let footerDataRef: { getExtensionStatuses?: () => ReadonlyMap<string, string> } | undefined;
   let footerOn = g[FOOTER_ON_KEY] ?? true;
   function setFooterOn(v: boolean) { footerOn = v; g[FOOTER_ON_KEY] = v; }
   // The refresh queue coalesces requests instead of dropping the ones that land
@@ -906,6 +927,7 @@ export default function (pi: ExtensionAPI) {
     watchTitles(ctx); // /title 은 turn 없이 실행돼 turn_end 가 안 온다 — 미러를 직접 본다
     ctx.ui.setFooter((tui: any, _theme: any, footerData: any) => {
       tuiRef = tui as unknown as { requestRender(): void };
+      footerDataRef = footerData;
       const unsub = footerData?.onBranchChange?.(() => repaint());
       return {
         dispose: () => { try { (unsub as any)?.(); } catch { /* ignore */ } },
@@ -925,10 +947,41 @@ export default function (pi: ExtensionAPI) {
         },
       };
     });
+    installProgressWidget(ctx);
   }
   function removeFooter(ctx?: ExtensionContext) {
     try { (ctx ?? currentCtx)?.ui.setFooter(undefined); } catch { /* ignore */ }
+    removeProgressWidget(ctx);
     tuiRef = undefined;
+  }
+
+  // ── 프롬프트 위 진행 표시 ──
+  // 이 패키지는 footer 슬롯을 통째로 대체하므로(setFooter) 다른 확장이
+  // ctx.ui.setStatus() 로 남긴 상태가 화면에서 사라진다 — pstack 의
+  // "pstack: N running · <id> now: <tool>" 이 그 경우다. 사용자는 하위 작업이
+  // 도는지 입력창에서 판단할 수 없게 된다. 그래서 같은 값을 **입력창 위**에 다시
+  // 세운다(footer 는 기존 모델·토큰·쿼터 그대로).
+  // 구독은 없다: setStatus 가 requestRender 를 부르고, render 시점에 읽으면 최신이다.
+  function renderProgress(theme: any, width: number): string[] {
+    let statuses: ReadonlyMap<string, string> | undefined;
+    try { statuses = footerDataRef?.getExtensionStatuses?.(); } catch { statuses = undefined; }
+    const lines = statusLines(statuses);
+    if (!lines.length || width <= 0) return [];
+    return lines.map((line) =>
+      downgradeAnsi(truncateToWidth(theme.fg("dim", line), width, theme.fg("dim", "...")), resolveColorMode()),
+    );
+  }
+  function installProgressWidget(ctx: ExtensionContext) {
+    try {
+      ctx.ui.setWidget(PROGRESS_WIDGET_KEY, (_tui: any, theme: any) => ({
+        dispose() {},
+        render: (width: number): string[] => renderProgress(theme, width),
+      }), { placement: "aboveEditor" });
+    } catch { /* 위젯 슬롯이 없는 모드(rpc/print)에선 조용히 넘어간다 */ }
+  }
+  function removeProgressWidget(ctx?: ExtensionContext) {
+    try { (ctx ?? currentCtx)?.ui.setWidget(PROGRESS_WIDGET_KEY, undefined); } catch { /* ignore */ }
+    footerDataRef = undefined;
   }
 
   function startTimers() {

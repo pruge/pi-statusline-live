@@ -29,18 +29,18 @@ assert.equal(resolveNativeWindow({ overrides: OVERRIDES, catalog: 128_000 }, "op
 assert.equal(resolveNativeWindow({ overrides: OVERRIDES, catalog: 200_000 }, "other/x"), 200_000);
 assert.equal(resolveNativeWindow({ overrides: { p: 500_000 }, catalog: 400_000, cap: 300_000 }, "p/x"), 500_000, "캡을 올리면 오버라이드가 적용된다");
 
-// ── 버그 그 자체: slim 과 max 의 라벨이 뒤집히지 않는다 ──
-assert.equal(capChip(272_000, nativeWindow("openai-codex", "gpt-6-luna", CATALOG_272K)), "slim", "/ctx slim → 🔒slim");
-assert.equal(capChip(1_050_000, nativeWindow("openai-codex", "gpt-6-luna", CATALOG_272K)), "max", "/ctx max → 🔓max");
-assert.equal(capChip(200_000, nativeWindow("other", "haiku", 200_000)), "max", "캡보다 작은 창은 slim ≡ max");
-assert.equal(capChip(128_000, nativeWindow("openai-codex", "gpt-5.3-codex-spark", 128_000)), "max", "spark 128k = 네이티브 → max");
-
-// ── 디스크 경로: 실제 ~/.pi 대신 임시 홈으로 ──
+// ── 모든 파일 기반 시험은 실제 ~/.pi 대신 임시 홈을 사용한다 ──
 const home = mkdtempSync(join(tmpdir(), "pi-statusline-native-"));
 mkdirSync(join(home, ".pi", "agent", "pi-ctx"), { recursive: true });
 writeFileSync(join(home, ".pi", "agent", "ctx-window.json"), JSON.stringify({ v: 1, cap: 272_000, providers: OVERRIDES }));
 writeFileSync(join(home, ".pi", "agent", "pi-ctx", "windows.json"), JSON.stringify({ "codebuddy/hy3": { contextWindow: 192_000 } }));
 process.env.PI_CTX_WINDOWS_PATH = join(home, ".pi", "agent", "pi-ctx", "windows.json");
+
+// ── 버그 그 자체: slim 과 max 의 라벨이 뒤집히지 않는다 ──
+assert.equal(capChip(272_000, nativeWindow("openai-codex", "gpt-6-luna", CATALOG_272K, home)), "slim", "/ctx slim → 🔒slim");
+assert.equal(capChip(1_050_000, nativeWindow("openai-codex", "gpt-6-luna", CATALOG_272K, home)), "max", "/ctx max → 🔓max");
+assert.equal(capChip(200_000, nativeWindow("other", "haiku", 200_000, home)), "max", "캡보다 작은 창은 slim ≡ max");
+assert.equal(capChip(128_000, nativeWindow("openai-codex", "gpt-5.3-codex-spark", 128_000, home)), "max", "spark 128k = 네이티브 → max");
 
 assert.equal(nativeWindow("openai-codex", "gpt-6-luna", CATALOG_272K, home), 1_050_000);
 assert.equal(nativeWindow("codebuddy", "hy3", 999_000, home), 192_000, "관측이 카탈로그를 이긴다");

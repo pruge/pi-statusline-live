@@ -34,9 +34,18 @@ export function toMs(v: unknown): number {
 export function codexWindows(payload: unknown): QuotaWindow[] {
 	const rl = ((payload as any)?.rate_limit ?? (payload as any)?.rate_limits ?? {}) as any;
 	const out: QuotaWindow[] = [];
-	const add = (label: QuotaWindow["label"], w: any) => {
+	const labelFor = (fallback: QuotaWindow["label"], w: any): QuotaWindow["label"] => {
+		const secs = Number(w?.limit_window_seconds);
+		if (!Number.isFinite(secs) || secs <= 0) return fallback;
+		if (secs >= 20 * 86400) return "30d";
+		if (secs >= 2 * 86400) return "7d";
+		return "5h";
+	};
+	const add = (fallback: QuotaWindow["label"], w: any) => {
 		const remain = remainPctOf(w);
 		if (remain == null || !Number.isFinite(remain)) return;
+		const label = labelFor(fallback, w);
+		if (out.some((x) => x.label === label)) return; // primary/secondary may describe the same window
 		out.push({ label, remainPct: Math.max(0, Math.min(100, remain)), resetsAt: toMs(w.reset_at ?? w.reset_time_ms) });
 	};
 	add("5h", rl.primary_window ?? rl.primary ?? rl.five_hour);
