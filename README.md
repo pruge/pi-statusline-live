@@ -48,7 +48,7 @@ pi -e github.com/pruge/pi-statusline-live
 | `⚡provider` | active provider, always shown (`⚡OpenAI`, `⚡Gemini`, `⚡Ollama`, custom `my-proxy` → `⚡My Proxy`); quota bars appended below when available |
 | `path` | last 3 segments of cwd |
 | `git` | branch + `✓/✗` dirty |
-| `context` | mode chip (`🔒slim` dim when the session window is below the native window / `🔓max` warning when it matches) + `% + bar` against the active session model's context window. When pi has no usage yet (right after a compaction) it prints `? ?░░░░░░░░░ ?/200k`, never a confident `0%`. Display-only — `pi-ctx` owns policy |
+| `context` | mode chip (`🔒slim` dim when the session window is below the native window / `🔓max` warning when it matches) + `% + bar` against the active session model's context window. When pi has no usage yet (right after a compaction) it prints `? ?░░░░░░░░░ ?/200k`, never a confident `0%`. While a turn is streaming, the in-flight message is added (chars/4, same rule as pi's `estimateTokens`) so the gauge moves during the turn instead of only at `turn_end`. Display-only — `pi-ctx` owns policy |
 | `cost` | session USD |
 | `tokens` | `↑in ↓out R W` session totals |
 | `⚡Anthropic 5h 7d` | Anthropic OAuth usage (`api.anthropic.com/api/oauth/usage`), used % + reset |
@@ -87,6 +87,16 @@ It does not adjust the model or store slim/max state. `getContextUsage()` answer
 pi's own footer prints `?/200k` there, and `src/context-gauge.ts` keeps that distinction
 instead of flattening `null` to a `0%` that would claim an empty context. Use `pi-ctx` to change the active
 window; the footer then displays the value pi is using.
+
+`getContextUsage()` only reads **persisted** entries, and pi persists an assistant
+message at `message_end` — so during a turn the base value stands still and the gauge
+would jump once at `turn_end`. The footer adds the message currently streaming
+(`message_update`, measured with pi's own chars/4 rule in `streamTokens`) and drops it
+again at `message_end`. This matters most for ACP sessions (`pi-acp`), where the
+protocol reports no token usage: the whole session value is already an estimate, and a
+turn is a single assistant message with no tool results in between. The overlay is
+display-only — it never feeds `getContextUsage()`, so pi's compaction decisions are
+untouched, and an unknown (`?`) base stays unknown instead of growing from zero.
 
 ## Ctx ownership (T06)
 

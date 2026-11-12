@@ -14,6 +14,13 @@ const CATALOG_272K = 272_000;
 // codex: 카탈로그 272k / 오버라이드 1.05M
 assert.equal(nativeWindowKey("openai-codex", "gpt-6-luna"), "openai-codex/gpt-6-luna");
 assert.equal(nativeWindowKey("openai/codex", "gpt-6-luna"), undefined, "프로바이더에 / 가 있으면 키로 쓸 수 없다");
+// 슬래시는 **모델**에 있어도 키로 쓴다 — pi-ctx windowKey 와 규칙이 같아야 한다.
+// acp-cline 의 모델 id 는 전부 `cline-pass/kimi-k3` 형태이고, kilocode 도
+// `stealth/space-bunny-alpha` 를 쓴다. 여기서 거부하면 관측 스토어 조회가 통째로 빠진다.
+assert.equal(nativeWindowKey("acp-cline", "cline-pass/kimi-k3"), "acp-cline/cline-pass/kimi-k3");
+assert.equal(nativeWindowKey("kilocode", "stealth/space-bunny-alpha"), "kilocode/stealth/space-bunny-alpha");
+assert.equal(nativeWindowKey("acp-cline", ""), undefined, "빈 모델은 키로 쓸 수 없다");
+assert.equal(nativeWindowKey("acp-cline", undefined), undefined);
 assert.equal(resolveNativeWindow({ overrides: OVERRIDES, catalog: CATALOG_272K }, "openai-codex/gpt-6-luna"), 1_050_000);
 
 // 순위: 관측이 카탈로그를 이기지만, 오버라이드는 "캡 해제 창"을 정한다
@@ -33,7 +40,10 @@ assert.equal(resolveNativeWindow({ overrides: { p: 500_000 }, catalog: 400_000, 
 const home = mkdtempSync(join(tmpdir(), "pi-statusline-native-"));
 mkdirSync(join(home, ".pi", "agent", "pi-ctx"), { recursive: true });
 writeFileSync(join(home, ".pi", "agent", "ctx-window.json"), JSON.stringify({ v: 1, cap: 272_000, providers: OVERRIDES }));
-writeFileSync(join(home, ".pi", "agent", "pi-ctx", "windows.json"), JSON.stringify({ "codebuddy/hy3": { contextWindow: 192_000 } }));
+writeFileSync(join(home, ".pi", "agent", "pi-ctx", "windows.json"), JSON.stringify({
+	"codebuddy/hy3": { contextWindow: 192_000 },
+	"acp-cline/cline-pass/kimi-k3": { contextWindow: 400_000 },
+}));
 process.env.PI_CTX_WINDOWS_PATH = join(home, ".pi", "agent", "pi-ctx", "windows.json");
 
 // ── 버그 그 자체: slim 과 max 의 라벨이 뒤집히지 않는다 ──
@@ -44,6 +54,7 @@ assert.equal(capChip(128_000, nativeWindow("openai-codex", "gpt-5.3-codex-spark"
 
 assert.equal(nativeWindow("openai-codex", "gpt-6-luna", CATALOG_272K, home), 1_050_000);
 assert.equal(nativeWindow("codebuddy", "hy3", 999_000, home), 192_000, "관측이 카탈로그를 이긴다");
+assert.equal(nativeWindow("acp-cline", "cline-pass/kimi-k3", 200_000, home), 400_000, "슬래시 모델 id 도 관측 스토어에서 조회된다");
 assert.equal(nativeWindow("opencode", "sonnet", 200_000, home), 200_000, "관측도 오버라이드도 없으면 카탈로그");
 assert.equal(nativeWindow("openai-codex", "gpt-5.3-codex-spark", 128_000, home), 128_000, "캡 이하 카탈로그에는 오버라이드 미적용");
 

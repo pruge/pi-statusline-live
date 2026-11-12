@@ -5,6 +5,14 @@
  *  - @wierdbytes/pi-statusline (base UI: model / path / git / context / cost / tokens)
  *  - @latentminds/pi-quotas (realtime quota fetch: Anthropic 5h/7d, Codex 5h/7d, OpenCode Go 5h/7d/monthly)
  *
+ * 0.3.5: 턴 도는 중에도 컨텍스트 게이지가 움직인다 — pi 는 어시스턴트 메시지를
+ *   message_end 에서 세션에 넣으므로 getContextUsage() 는 턴 시작 시점에서 멈춰 있고,
+ *   ACP 턴(usage=0, 도구 결과 없는 어시스턴트 메시지 하나)은 턴 내내 숫자가
+ *   그대로였다가 끝에서 한 번 점프했다(실측 2026-11-12). message_update 의 현재
+ *   메시지를 pi estimateTokens 와 같은 규칙(text+thinking+toolCall 의 chars/4)으로
+ *   세어 게이지에 얹고, message_end(assistant) / agent_settled / session_start 에서
+ *   0 으로 지난다. 표시 전용 — 세션 데이터·자동 compaction 판단은 건드리지 않고,
+ *   compaction 직후의 "모른다"(?)는 그대로 둔다.
  * 0.3.4: 프롬프트 위 진행 표시 — 이 패키지가 footer 슬롯을 대체하면서 다른 확장의
  *   ctx.ui.setStatus() 값(pstack 의 "pstack: N running · <id> now: <tool>")이 화면에서
  *   사라졌다. 같은 값을 입력창 위 위젯(aboveEditor)으로 다시 세운다 — 한 상태가 한 줄,
@@ -53,7 +61,7 @@
 
 import { capChip } from "../src/cap-chip.ts";
 import { statusLines } from "../src/progress-strip.ts";
-import { contextGauge, type ContextGauge } from "../src/context-gauge.ts";
+import { contextGauge, overlayInFlight, streamTokens, type ContextGauge } from "../src/context-gauge.ts";
 import { cacheRatio, cacheReadLabel, cacheReadSuffix, cacheTone, cachePaint, colorForTone, GOOD_OPTIONS } from "../src/cache-segment.ts";
 import { clineTokenCandidates, probeTokens } from "../src/cline-token.ts";
 import { apinexBalance, clineWindows, codexWindows, minimaxWindows, opencodeWindows, toMs } from "../src/quota-windows.ts";
@@ -697,6 +705,14 @@ function renderPhase(t: any, phase: Phase, toolName: string, thinkLevel: string,
   return t.fg("accent", `${frame} run`);
 }
 
+// 스트리밍 중인 어시스턴트의 in-flight 토큰 추정(표시 전용) — pi 는 메시지를
+// message_end 에서 세션에 넣으므로 턴이 도는 동안 getContextUsage() 는 턴 시작
+// 시점에서 멈춰 있고, ACP 턴(usage=0, 도구 결과 없는 어시스턴트 메시지 하나)은
+// 턴 내내 숫자가 그대로였다가 끝에서 한 번 점프했다(실측 2026-11-12).
+// message_update 에서 현재 메시지로 다시 세고,
+// message_end(assistant) / agent_settled / session_start 에서 0 으로 지난다.
+let inFlight = 0;
+
 // ── render (footer line) ──
 function renderLine(
   ctx: ExtensionContext, width: number, quota: QuotaState,
@@ -715,6 +731,8 @@ function renderLine(
   try {
     ctxGauge = contextGauge(ctx.getContextUsage(), ctx.model?.contextWindow ?? 0);
   } catch { /* ignore */ }
+  // 턴 도는 중에는 base(세션)가 멈춰 있다 — 아직 세션에 없는 현재 메시지를 얹는다.
+  ctxGauge = overlayInFlight(ctxGauge, inFlight);
 
   const parts: string[] = [renderPhase(t, phase, toolName, thinkLevel, tick)];
   // model + thinking level
@@ -1005,6 +1023,7 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("session_start", async (_e, ctx) => {
     currentCtx = ctx;
+    inFlight = 0;
     dropStaleQuota();
     if (!footerOn) return;
     installFooter(ctx);
@@ -1016,6 +1035,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("agent_start", async (_e, _ctx) => setPhase("run"));
   pi.on("turn_start", async (_e, _ctx) => { if (phase === "idle") setPhase("run"); });
   pi.on("message_update", async (e: any, _ctx) => {
+    inFlight = streamTokens(e?.message);
     const t = e?.assistantMessageEvent?.type;
     if (t === "thinking_start" || t === "thinking_delta") { if (phase !== "tool") setPhase("think"); }
     else if (t === "thinking_end") { if (phase === "think") setPhase("run"); }
@@ -1028,7 +1048,14 @@ export default function (pi: ExtensionAPI) {
     else syncThinkLevel(ctx);
     repaint();
   });
-  pi.on("agent_settled", async (_e, _ctx) => setPhase("idle"));
+  // 끝난 메시지는 세션에 들어갔다(getContextUsage 에 포함) — 그 뒤에도 더하면 이중 계상.
+  // 확장 이벤트는 세션 영속화보다 **먼저** 나온다(pi: "Emit to extensions first, then
+  // notify public listeners") — 같은 이벤트 체인에서 곧바로 appendMessage 되므로
+  // 다음 페인 시점에는 base 에 이미 반영돼 있다.
+  pi.on("message_end", async (e: any, _ctx) => {
+    if (e?.message?.role === "assistant") inFlight = 0;
+  });
+  pi.on("agent_settled", async (_e, _ctx) => { inFlight = 0; setPhase("idle"); });
 
   pi.on("turn_end", async (_e, ctx) => {
     currentCtx = ctx;
