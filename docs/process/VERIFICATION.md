@@ -10,7 +10,7 @@ Do not guess a command. Add a row only for a command that exists and was run.
 
 | Command | Scope | Notes |
 | --- | --- | --- |
-| `npm test` | every `src/*.test.mjs` (cache segment, quota windows, cline token, quota refresh, cap chip, native window, context gauge, progress strip, pane badge) | exit 0 on all green; `node` runs the `.ts` sources directly (no build) |
+| `npm test` | every `src/*.test.mjs` (cache segment, quota windows, cline token, quota refresh, cap chip, native window, context gauge, progress strip, pane badge, codebuddy credits) | exit 0 on all green; `node` runs the `.ts` sources directly (no build) |
 | `npm run check` | `esbuild extensions/*.ts` type-free bundle check | exit 0; catches missing/unused imports and syntax only, `--log-level=warning` |
 
 ## CI scope

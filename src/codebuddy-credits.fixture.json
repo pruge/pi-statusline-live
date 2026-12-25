@@ -1,0 +1,822 @@
+{
+ "code": 0,
+ "msg": "OK",
+ "requestId": "fake",
+ "data": {
+  "Response": {
+   "Data": {
+    "TotalCount": 10,
+    "Accounts": [
+     {
+      "AccountId": 1,
+      "Uin": "000000000000",
+      "AppId": 0,
+      "DealName": "fake-deal",
+      "CapacityType": 1,
+      "CapacityUnit": "credit",
+      "CreateTime": 1795729689000,
+      "CycleStartTime": "2026-11-27 05:48:08",
+      "CycleEndTime": "2026-12-27 05:48:07",
+      "DeductionStartTime": 1795729688000,
+      "DeductionEndTime": 1798321687000,
+      "FeeType": 1,
+      "Region": "ap-others",
+      "Zone": "ap-others-4",
+      "OriginUnit": "credit",
+      "PackageCode": "TCACA_code_007_nzdH5h4Nl0",
+      "PackageName": "Bonus Pack",
+      "PackageType": "1",
+      "PkgSourceType": 0,
+      "ProductCode": "p_tcaca",
+      "ProductName": "Tencent Cloud AI Code Assistant",
+      "SubProductCode": "sp_tcaca_codebuddyide_bonus_pack",
+      "SubProductName": "Tencent Cloud CodeBuddy （IDE）",
+      "CapacityRemain": 0,
+      "CapacityUsed": 30,
+      "CapacitySize": 30,
+      "CycleCapacityRemain": 0,
+      "CycleCapacitySize": 30,
+      "CycleCapacityUsed": 30,
+      "RemainCycles": 0,
+      "TotalCycles": 1,
+      "ResourceCycleId": 0,
+      "ResourceId": "codebuddy-fake",
+      "ResourceType": "2",
+      "Status": 3,
+      "Threshold": 0,
+      "SupportAutoRenew": 0,
+      "SupportManualRenew": 0,
+      "AutoRenewFlag": 0,
+      "ExpiredTime": "2026-12-18 02:22:40",
+      "DeductionProperties": [],
+      "AutoRenewTimeUnit": "",
+      "AutoRenewTimeSpan": 0,
+      "RegionId": 47,
+      "ZoneId": 470004,
+      "CapacitySizePrecise": "30",
+      "CapacityRemainPrecise": "0",
+      "CapacityUsedPrecise": "30",
+      "CycleCapacitySizePrecise": "30",
+      "CycleCapacityRemainPrecise": "0",
+      "CycleCapacityUsedPrecise": "30",
+      "AccountAttributes": [
+       {
+        "Key": "grantSource",
+        "Value": "daily_active_reward",
+        "Type": 3
+       },
+       {
+        "Key": "payerType",
+        "Value": "0",
+        "Type": 5
+       },
+       {
+        "Key": "payerUin",
+        "Value": "000000000000",
+        "Type": 5
+       },
+       {
+        "Key": "grantReason",
+        "Value": "Campaign gift",
+        "Type": 0
+       }
+      ],
+      "BindRecords": [
+       {
+        "BindObjectId": "acc-fake",
+        "StartTime": "2026-11-27 05:48:08",
+        "EndTime": "9999-99-99 99:99:99",
+        "Properties": []
+       }
+      ]
+     },
+     {
+      "AccountId": 1,
+      "Uin": "000000000000",
+      "AppId": 0,
+      "DealName": "fake-deal",
+      "CapacityType": 1,
+      "CapacityUnit": "credit",
+      "CreateTime": 1796251243000,
+      "CycleStartTime": "2026-12-03 06:40:43",
+      "CycleEndTime": "2027-01-03 06:40:42",
+      "DeductionStartTime": 1796251243000,
+      "DeductionEndTime": 1798929642000,
+      "FeeType": 1,
+      "Region": "ap-others",
+      "Zone": "ap-others-4",
+      "OriginUnit": "credit",
+      "PackageCode": "TCACA_code_007_nzdH5h4Nl0",
+      "PackageName": "Bonus Pack",
+      "PackageType": "1",
+      "PkgSourceType": 0,
+      "ProductCode": "p_tcaca",
+      "ProductName": "Tencent Cloud AI Code Assistant",
+      "SubProductCode": "sp_tcaca_codebuddyide_bonus_pack",
+      "SubProductName": "Tencent Cloud CodeBuddy （IDE）",
+      "CapacityRemain": 30,
+      "CapacityUsed": 0,
+      "CapacitySize": 30,
+      "CycleCapacityRemain": 30,
+      "CycleCapacitySize": 30,
+      "RemainCycles": 0,
+      "TotalCycles": 1,
+      "ResourceCycleId": 0,
+      "ResourceId": "codebuddy-fake",
+      "ResourceType": "2",
+      "Status": 0,
+      "Threshold": 0,
+      "SupportAutoRenew": 0,
+      "SupportManualRenew": 0,
+      "AutoRenewFlag": 0,
+      "ExpiredTime": "",
+      "DeductionProperties": [],
+      "AutoRenewTimeUnit": "",
+      "AutoRenewTimeSpan": 0,
+      "RegionId": 47,
+      "ZoneId": 470004,
+      "CapacitySizePrecise": "30",
+      "CapacityRemainPrecise": "30",
+      "CapacityUsedPrecise": "0",
+      "CycleCapacitySizePrecise": "30",
+      "CycleCapacityRemainPrecise": "30",
+      "CycleCapacityUsedPrecise": "0",
+      "AccountAttributes": [
+       {
+        "Key": "grantSource",
+        "Value": "daily_active_reward",
+        "Type": 3
+       },
+       {
+        "Key": "payerType",
+        "Value": "0",
+        "Type": 5
+       },
+       {
+        "Key": "payerUin",
+        "Value": "000000000000",
+        "Type": 5
+       },
+       {
+        "Key": "grantReason",
+        "Value": "Campaign gift",
+        "Type": 0
+       }
+      ],
+      "BindRecords": [
+       {
+        "BindObjectId": "acc-fake",
+        "StartTime": "2026-12-03 06:40:43",
+        "EndTime": "9999-99-99 99:99:99",
+        "Properties": []
+       }
+      ]
+     },
+     {
+      "AccountId": 1,
+      "Uin": "000000000000",
+      "AppId": 0,
+      "DealName": "fake-deal",
+      "CapacityType": 1,
+      "CapacityUnit": "credit",
+      "CreateTime": 1796320170000,
+      "CycleStartTime": "2026-12-04 01:49:29",
+      "CycleEndTime": "2027-01-04 01:49:28",
+      "DeductionStartTime": 1796320169000,
+      "DeductionEndTime": 1798998568000,
+      "FeeType": 1,
+      "Region": "ap-others",
+      "Zone": "ap-others-4",
+      "OriginUnit": "credit",
+      "PackageCode": "TCACA_code_007_nzdH5h4Nl0",
+      "PackageName": "Bonus Pack",
+      "PackageType": "1",
+      "PkgSourceType": 0,
+      "ProductCode": "p_tcaca",
+      "ProductName": "Tencent Cloud AI Code Assistant",
+      "SubProductCode": "sp_tcaca_codebuddyide_bonus_pack",
+      "SubProductName": "Tencent Cloud CodeBuddy （IDE）",
+      "CapacityRemain": 30,
+      "CapacityUsed": 0,
+      "CapacitySize": 30,
+      "CycleCapacityRemain": 30,
+      "CycleCapacitySize": 30,
+      "RemainCycles": 0,
+      "TotalCycles": 1,
+      "ResourceCycleId": 0,
+      "ResourceId": "codebuddy-fake",
+      "ResourceType": "2",
+      "Status": 0,
+      "Threshold": 0,
+      "SupportAutoRenew": 0,
+      "SupportManualRenew": 0,
+      "AutoRenewFlag": 0,
+      "ExpiredTime": "",
+      "DeductionProperties": [],
+      "AutoRenewTimeUnit": "",
+      "AutoRenewTimeSpan": 0,
+      "RegionId": 47,
+      "ZoneId": 470004,
+      "CapacitySizePrecise": "30",
+      "CapacityRemainPrecise": "30",
+      "CapacityUsedPrecise": "0",
+      "CycleCapacitySizePrecise": "30",
+      "CycleCapacityRemainPrecise": "30",
+      "CycleCapacityUsedPrecise": "0",
+      "AccountAttributes": [
+       {
+        "Key": "grantSource",
+        "Value": "daily_active_reward",
+        "Type": 3
+       },
+       {
+        "Key": "payerType",
+        "Value": "0",
+        "Type": 5
+       },
+       {
+        "Key": "payerUin",
+        "Value": "000000000000",
+        "Type": 5
+       },
+       {
+        "Key": "grantReason",
+        "Value": "Campaign gift",
+        "Type": 0
+       }
+      ],
+      "BindRecords": [
+       {
+        "BindObjectId": "acc-fake",
+        "StartTime": "2026-12-04 01:49:29",
+        "EndTime": "9999-99-99 99:99:99",
+        "Properties": []
+       }
+      ]
+     },
+     {
+      "AccountId": 1,
+      "Uin": "000000000000",
+      "AppId": 0,
+      "DealName": "fake-deal",
+      "CapacityType": 1,
+      "CapacityUnit": "credit",
+      "CreateTime": 1797119680000,
+      "CycleStartTime": "2026-12-13 07:54:40",
+      "CycleEndTime": "2027-01-13 07:54:39",
+      "DeductionStartTime": 1797119680000,
+      "DeductionEndTime": 1799798079000,
+      "FeeType": 1,
+      "Region": "ap-others",
+      "Zone": "ap-others-4",
+      "OriginUnit": "credit",
+      "PackageCode": "TCACA_code_007_nzdH5h4Nl0",
+      "PackageName": "Bonus Pack",
+      "PackageType": "1",
+      "PkgSourceType": 0,
+      "ProductCode": "p_tcaca",
+      "ProductName": "Tencent Cloud AI Code Assistant",
+      "SubProductCode": "sp_tcaca_codebuddyide_bonus_pack",
+      "SubProductName": "Tencent Cloud CodeBuddy （IDE）",
+      "CapacityRemain": 30,
+      "CapacityUsed": 0,
+      "CapacitySize": 30,
+      "CycleCapacityRemain": 30,
+      "CycleCapacitySize": 30,
+      "RemainCycles": 0,
+      "TotalCycles": 1,
+      "ResourceCycleId": 0,
+      "ResourceId": "codebuddy-fake",
+      "ResourceType": "2",
+      "Status": 0,
+      "Threshold": 0,
+      "SupportAutoRenew": 0,
+      "SupportManualRenew": 0,
+      "AutoRenewFlag": 0,
+      "ExpiredTime": "",
+      "DeductionProperties": [],
+      "AutoRenewTimeUnit": "",
+      "AutoRenewTimeSpan": 0,
+      "RegionId": 47,
+      "ZoneId": 470004,
+      "CapacitySizePrecise": "30",
+      "CapacityRemainPrecise": "30",
+      "CapacityUsedPrecise": "0",
+      "CycleCapacitySizePrecise": "30",
+      "CycleCapacityRemainPrecise": "30",
+      "CycleCapacityUsedPrecise": "0",
+      "AccountAttributes": [
+       {
+        "Key": "grantSource",
+        "Value": "daily_active_reward",
+        "Type": 3
+       },
+       {
+        "Key": "payerType",
+        "Value": "0",
+        "Type": 5
+       },
+       {
+        "Key": "payerUin",
+        "Value": "000000000000",
+        "Type": 5
+       },
+       {
+        "Key": "grantReason",
+        "Value": "Campaign gift",
+        "Type": 0
+       }
+      ],
+      "BindRecords": [
+       {
+        "BindObjectId": "acc-fake",
+        "StartTime": "2026-12-13 07:54:40",
+        "EndTime": "9999-99-99 99:99:99",
+        "Properties": []
+       }
+      ]
+     },
+     {
+      "AccountId": 1,
+      "Uin": "000000000000",
+      "AppId": 0,
+      "DealName": "fake-deal",
+      "CapacityType": 1,
+      "CapacityUnit": "credit",
+      "CreateTime": 1797201307000,
+      "CycleStartTime": "2026-12-14 06:35:07",
+      "CycleEndTime": "2027-01-14 06:35:06",
+      "DeductionStartTime": 1797201307000,
+      "DeductionEndTime": 1799879706000,
+      "FeeType": 1,
+      "Region": "ap-others",
+      "Zone": "ap-others-4",
+      "OriginUnit": "credit",
+      "PackageCode": "TCACA_code_007_nzdH5h4Nl0",
+      "PackageName": "Bonus Pack",
+      "PackageType": "1",
+      "PkgSourceType": 0,
+      "ProductCode": "p_tcaca",
+      "ProductName": "Tencent Cloud AI Code Assistant",
+      "SubProductCode": "sp_tcaca_codebuddyide_bonus_pack",
+      "SubProductName": "Tencent Cloud CodeBuddy （IDE）",
+      "CapacityRemain": 30,
+      "CapacityUsed": 0,
+      "CapacitySize": 30,
+      "CycleCapacityRemain": 30,
+      "CycleCapacitySize": 30,
+      "RemainCycles": 0,
+      "TotalCycles": 1,
+      "ResourceCycleId": 0,
+      "ResourceId": "codebuddy-fake",
+      "ResourceType": "2",
+      "Status": 0,
+      "Threshold": 0,
+      "SupportAutoRenew": 0,
+      "SupportManualRenew": 0,
+      "AutoRenewFlag": 0,
+      "ExpiredTime": "",
+      "DeductionProperties": [],
+      "AutoRenewTimeUnit": "",
+      "AutoRenewTimeSpan": 0,
+      "RegionId": 47,
+      "ZoneId": 470004,
+      "CapacitySizePrecise": "30",
+      "CapacityRemainPrecise": "30",
+      "CapacityUsedPrecise": "0",
+      "CycleCapacitySizePrecise": "30",
+      "CycleCapacityRemainPrecise": "30",
+      "CycleCapacityUsedPrecise": "0",
+      "AccountAttributes": [
+       {
+        "Key": "grantSource",
+        "Value": "daily_active_reward",
+        "Type": 3
+       },
+       {
+        "Key": "payerType",
+        "Value": "0",
+        "Type": 5
+       },
+       {
+        "Key": "payerUin",
+        "Value": "000000000000",
+        "Type": 5
+       },
+       {
+        "Key": "grantReason",
+        "Value": "Campaign gift",
+        "Type": 0
+       }
+      ],
+      "BindRecords": [
+       {
+        "BindObjectId": "acc-fake",
+        "StartTime": "2026-12-14 06:35:07",
+        "EndTime": "9999-99-99 99:99:99",
+        "Properties": []
+       }
+      ]
+     },
+     {
+      "AccountId": 1,
+      "Uin": "000000000000",
+      "AppId": 0,
+      "DealName": "fake-deal",
+      "CapacityType": 1,
+      "CapacityUnit": "credit",
+      "CreateTime": 1797269205000,
+      "CycleStartTime": "2026-12-15 01:26:45",
+      "CycleEndTime": "2027-01-15 01:26:44",
+      "DeductionStartTime": 1797269205000,
+      "DeductionEndTime": 1799947604000,
+      "FeeType": 1,
+      "Region": "ap-others",
+      "Zone": "ap-others-4",
+      "OriginUnit": "credit",
+      "PackageCode": "TCACA_code_007_nzdH5h4Nl0",
+      "PackageName": "Bonus Pack",
+      "PackageType": "1",
+      "PkgSourceType": 0,
+      "ProductCode": "p_tcaca",
+      "ProductName": "Tencent Cloud AI Code Assistant",
+      "SubProductCode": "sp_tcaca_codebuddyide_bonus_pack",
+      "SubProductName": "Tencent Cloud CodeBuddy （IDE）",
+      "CapacityRemain": 30,
+      "CapacityUsed": 0,
+      "CapacitySize": 30,
+      "CycleCapacityRemain": 30,
+      "CycleCapacitySize": 30,
+      "RemainCycles": 0,
+      "TotalCycles": 1,
+      "ResourceCycleId": 0,
+      "ResourceId": "codebuddy-fake",
+      "ResourceType": "2",
+      "Status": 0,
+      "Threshold": 0,
+      "SupportAutoRenew": 0,
+      "SupportManualRenew": 0,
+      "AutoRenewFlag": 0,
+      "ExpiredTime": "",
+      "DeductionProperties": [],
+      "AutoRenewTimeUnit": "",
+      "AutoRenewTimeSpan": 0,
+      "RegionId": 47,
+      "ZoneId": 470004,
+      "CapacitySizePrecise": "30",
+      "CapacityRemainPrecise": "30",
+      "CapacityUsedPrecise": "0",
+      "CycleCapacitySizePrecise": "30",
+      "CycleCapacityRemainPrecise": "30",
+      "CycleCapacityUsedPrecise": "0",
+      "AccountAttributes": [
+       {
+        "Key": "grantSource",
+        "Value": "daily_active_reward",
+        "Type": 3
+       },
+       {
+        "Key": "payerType",
+        "Value": "0",
+        "Type": 5
+       },
+       {
+        "Key": "payerUin",
+        "Value": "000000000000",
+        "Type": 5
+       },
+       {
+        "Key": "grantReason",
+        "Value": "Campaign gift",
+        "Type": 0
+       }
+      ],
+      "BindRecords": [
+       {
+        "BindObjectId": "acc-fake",
+        "StartTime": "2026-12-15 01:26:45",
+        "EndTime": "9999-99-99 99:99:99",
+        "Properties": []
+       }
+      ]
+     },
+     {
+      "AccountId": 1,
+      "Uin": "000000000000",
+      "AppId": 0,
+      "DealName": "fake-deal",
+      "CapacityType": 1,
+      "CapacityUnit": "credits",
+      "CreateTime": 1798081251000,
+      "CycleStartTime": "2026-12-24 11:00:50",
+      "CycleEndTime": "2026-12-31 23:59:59",
+      "DeductionStartTime": 1798081250000,
+      "DeductionEndTime": 1798732799000,
+      "FeeType": 1,
+      "Region": "ap-others",
+      "Zone": "ap-others-4",
+      "OriginUnit": "credits",
+      "PackageCode": "TCACA_code_053_E7ena9i4Ov",
+      "PackageName": "Check-in Bonus Credits",
+      "PackageType": "1",
+      "PkgSourceType": 0,
+      "ProductCode": "p_tcaca",
+      "ProductName": "WorkBuddy&CodeBuddy",
+      "SubProductCode": "sp_tcaca_codebuddyide_bonus_pack",
+      "SubProductName": "Tencent Cloud CodeBuddy（IDE）- bonus Pack",
+      "CapacityRemain": 4,
+      "CapacityUsed": 20,
+      "CapacitySize": 25,
+      "CycleCapacityRemain": 4,
+      "CycleCapacitySize": 25,
+      "CycleCapacityUsed": 20,
+      "RemainCycles": 0,
+      "TotalCycles": 1,
+      "ResourceCycleId": 0,
+      "ResourceId": "codebuddy-fake",
+      "ResourceType": "2",
+      "Status": 0,
+      "Threshold": 0,
+      "SupportAutoRenew": 0,
+      "SupportManualRenew": 0,
+      "AutoRenewFlag": 0,
+      "ExpiredTime": "",
+      "DeductionProperties": [],
+      "AutoRenewTimeUnit": "",
+      "AutoRenewTimeSpan": 0,
+      "RegionId": 47,
+      "ZoneId": 470004,
+      "CapacitySizePrecise": "25",
+      "CapacityRemainPrecise": "4.57000001",
+      "CapacityUsedPrecise": "20.42999999",
+      "CycleCapacitySizePrecise": "25",
+      "CycleCapacityRemainPrecise": "4.57000001",
+      "CycleCapacityUsedPrecise": "20.42999999",
+      "AccountAttributes": [
+       {
+        "Key": "grantSource",
+        "Value": "daily_checkin",
+        "Type": 3
+       },
+       {
+        "Key": "payerType",
+        "Value": "0",
+        "Type": 5
+       },
+       {
+        "Key": "payerUin",
+        "Value": "000000000000",
+        "Type": 5
+       },
+       {
+        "Key": "grantReason",
+        "Value": "Campaign gift",
+        "Type": 0
+       }
+      ],
+      "BindRecords": [
+       {
+        "BindObjectId": "acc-fake",
+        "StartTime": "2026-12-24 11:00:50",
+        "EndTime": "9999-99-99 99:99:99",
+        "Properties": []
+       }
+      ]
+     },
+     {
+      "AccountId": 1,
+      "Uin": "000000000000",
+      "AppId": 0,
+      "DealName": "fake-deal",
+      "CapacityType": 1,
+      "CapacityUnit": "credits",
+      "CreateTime": 1798159464000,
+      "CycleStartTime": "2026-12-25 08:44:23",
+      "CycleEndTime": "2026-12-31 23:59:59",
+      "DeductionStartTime": 1798159463000,
+      "DeductionEndTime": 1798732799000,
+      "FeeType": 1,
+      "Region": "ap-others",
+      "Zone": "ap-others-4",
+      "OriginUnit": "credits",
+      "PackageCode": "TCACA_code_053_E7ena9i4Ov",
+      "PackageName": "Check-in Bonus Credits",
+      "PackageType": "1",
+      "PkgSourceType": 0,
+      "ProductCode": "p_tcaca",
+      "ProductName": "WorkBuddy&CodeBuddy",
+      "SubProductCode": "sp_tcaca_codebuddyide_bonus_pack",
+      "SubProductName": "Tencent Cloud CodeBuddy（IDE）- bonus Pack",
+      "CapacityRemain": 25,
+      "CapacityUsed": 0,
+      "CapacitySize": 25,
+      "CycleCapacityRemain": 25,
+      "CycleCapacitySize": 25,
+      "RemainCycles": 0,
+      "TotalCycles": 1,
+      "ResourceCycleId": 0,
+      "ResourceId": "codebuddy-fake",
+      "ResourceType": "2",
+      "Status": 0,
+      "Threshold": 0,
+      "SupportAutoRenew": 0,
+      "SupportManualRenew": 0,
+      "AutoRenewFlag": 0,
+      "ExpiredTime": "",
+      "DeductionProperties": [],
+      "AutoRenewTimeUnit": "",
+      "AutoRenewTimeSpan": 0,
+      "RegionId": 47,
+      "ZoneId": 470004,
+      "CapacitySizePrecise": "25",
+      "CapacityRemainPrecise": "25",
+      "CapacityUsedPrecise": "0",
+      "CycleCapacitySizePrecise": "25",
+      "CycleCapacityRemainPrecise": "25",
+      "CycleCapacityUsedPrecise": "0",
+      "AccountAttributes": [
+       {
+        "Key": "grantSource",
+        "Value": "daily_checkin",
+        "Type": 3
+       },
+       {
+        "Key": "payerType",
+        "Value": "0",
+        "Type": 5
+       },
+       {
+        "Key": "payerUin",
+        "Value": "000000000000",
+        "Type": 5
+       },
+       {
+        "Key": "grantReason",
+        "Value": "Campaign gift",
+        "Type": 0
+       }
+      ],
+      "BindRecords": [
+       {
+        "BindObjectId": "acc-fake",
+        "StartTime": "2026-12-25 08:44:23",
+        "EndTime": "9999-99-99 99:99:99",
+        "Properties": []
+       }
+      ]
+     },
+     {
+      "AccountId": 1,
+      "Uin": "000000000000",
+      "AppId": 0,
+      "DealName": "fake-deal",
+      "CapacityType": 2,
+      "CapacityUnit": "credit",
+      "CreateTime": 1798167994000,
+      "CycleStartTime": "2026-12-25 11:06:20",
+      "CycleEndTime": "2027-01-25 11:06:19",
+      "DeductionStartTime": 1798167980000,
+      "DeductionEndTime": 1829703979000,
+      "FeeType": 2,
+      "Region": "ap-others",
+      "Zone": "ap-others-4",
+      "OriginUnit": "credit",
+      "PackageCode": "TCACA_code_004_VJ2jTXhRnw",
+      "PackageName": "Buddy AI Pro+ Plan",
+      "PackageType": "1",
+      "PkgSourceType": 0,
+      "ProductCode": "p_tcaca",
+      "ProductName": "WorkBuddy&CodeBuddy",
+      "SubProductCode": "sp_tcaca_codebuddy_ide",
+      "SubProductName": "腾讯云代码助手 (IDE)",
+      "CapacityRemain": 30000,
+      "CapacityUsed": 0,
+      "CapacitySize": 30000,
+      "CycleCapacityRemain": 2500,
+      "CycleCapacitySize": 2500,
+      "RemainCycles": 11,
+      "TotalCycles": 12,
+      "ResourceCycleId": 1,
+      "ResourceId": "codebuddy-fake",
+      "ResourceType": "2",
+      "Status": 0,
+      "Threshold": 0,
+      "SupportAutoRenew": 0,
+      "SupportManualRenew": 0,
+      "AutoRenewFlag": 0,
+      "ExpiredTime": "",
+      "DeductionProperties": [],
+      "AutoRenewTimeUnit": "",
+      "AutoRenewTimeSpan": 0,
+      "RegionId": 47,
+      "ZoneId": 470004,
+      "CapacitySizePrecise": "30000",
+      "CapacityRemainPrecise": "30000",
+      "CapacityUsedPrecise": "0",
+      "CycleCapacitySizePrecise": "2500",
+      "CycleCapacityRemainPrecise": "2500",
+      "CycleCapacityUsedPrecise": "0",
+      "AccountAttributes": [
+       {
+        "Key": "payerType",
+        "Value": "0",
+        "Type": 5
+       },
+       {
+        "Key": "payerUin",
+        "Value": "000000000000",
+        "Type": 5
+       },
+       {
+        "Key": "purchaseType",
+        "Value": "subAnnual",
+        "Type": 3
+       }
+      ],
+      "BindRecords": [
+       {
+        "BindObjectId": "acc-fake",
+        "StartTime": "2026-12-25 11:06:20",
+        "EndTime": "9999-99-99 99:99:99",
+        "Properties": []
+       }
+      ]
+     },
+     {
+      "AccountId": 1,
+      "Uin": "000000000000",
+      "AppId": 0,
+      "DealName": "fake-deal",
+      "CapacityType": 2,
+      "CapacityUnit": "credits",
+      "CreateTime": 1798167995000,
+      "CycleStartTime": "2026-12-25 11:06:20",
+      "CycleEndTime": "2027-01-25 11:06:19",
+      "DeductionStartTime": 1798167980000,
+      "DeductionEndTime": 1829703979000,
+      "FeeType": 1,
+      "Region": "ap-others",
+      "Zone": "ap-others-4",
+      "OriginUnit": "credits",
+      "PackageCode": "TCACA_code_037_WxOD3MpI2o",
+      "PackageName": "Plan Bonus Quota",
+      "PackageType": "1",
+      "PkgSourceType": 0,
+      "ProductCode": "p_tcaca",
+      "ProductName": "Tencent Cloud AI Code Assistant",
+      "SubProductCode": "sp_tcaca_codebuddy_subscribe_bonus",
+      "SubProductName": "Tencent Cloud CodeBuddy (IDE) Subscribe Bonus",
+      "CapacityRemain": 36000,
+      "CapacityUsed": 0,
+      "CapacitySize": 36000,
+      "CycleCapacityRemain": 3000,
+      "CycleCapacitySize": 3000,
+      "RemainCycles": 11,
+      "TotalCycles": 12,
+      "ResourceCycleId": 1,
+      "ResourceId": "codebuddy-fake",
+      "ResourceType": "2",
+      "Status": 0,
+      "Threshold": 0,
+      "SupportAutoRenew": 0,
+      "SupportManualRenew": 0,
+      "AutoRenewFlag": 0,
+      "ExpiredTime": "",
+      "DeductionProperties": [],
+      "AutoRenewTimeUnit": "",
+      "AutoRenewTimeSpan": 0,
+      "RegionId": 47,
+      "ZoneId": 470004,
+      "CapacitySizePrecise": "36000",
+      "CapacityRemainPrecise": "36000",
+      "CapacityUsedPrecise": "0",
+      "CycleCapacitySizePrecise": "3000",
+      "CycleCapacityRemainPrecise": "3000",
+      "CycleCapacityUsedPrecise": "0",
+      "AccountAttributes": [
+       {
+        "Key": "payerType",
+        "Value": "0",
+        "Type": 5
+       },
+       {
+        "Key": "payerUin",
+        "Value": "000000000000",
+        "Type": 5
+       }
+      ],
+      "BindRecords": [
+       {
+        "BindObjectId": "acc-fake",
+        "StartTime": "2026-12-25 11:06:20",
+        "EndTime": "9999-99-99 99:99:99",
+        "Properties": []
+       }
+      ]
+     }
+    ]
+   },
+   "RequestId": "9f3df5b0-2fc0-4910-8ec1-18be9f316fde"
+  }
+ }
+}

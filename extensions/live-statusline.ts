@@ -5,6 +5,11 @@
  *  - @wierdbytes/pi-statusline (base UI: model / path / git / context / cost / tokens)
  *  - @latentminds/pi-quotas (realtime quota fetch: Anthropic 5h/7d, Codex 5h/7d, OpenCode Go 5h/7d/monthly)
  *
+ * 0.3.7: CodeBuddy 크레딧 게이지 — 9router 경유 `cbai/*` 모델일 때
+ *   codebuddy-intl 사용량 엔드포인트(9router 의 transport.usage.url 과 동일)를
+ *   읽어 잔량/총량을 게이지로 그린다. 총량은 고정이 아니다 — 매일 체크인 보상
+ *   패키지가 새로 들어오고 만료 패키지가 빠지므로 응답에서 매번 합산한다.
+ *   토큰은 ~/.9router/db/data.sqlite 의 providerConnections 에서 읽기만 한다.
  * 0.3.6: 푸터 첫 줄 우측 끝은 pane 주소 badge 다 — pi-message 미러
  *   (~/.pi/agent/pi-message/badges/<key>.json, key = HC_TERMINAL_ID ??
  *   HERDR_PANE_ID ?? PI_SESSION_ID ?? pid-<pid>)를 읽어 표시한다. title 과
@@ -69,6 +74,7 @@ import { contextGauge, holdIfImplausible, overlayInFlight, streamTokens, type Co
 import { cacheRatio, cacheReadLabel, cacheReadSuffix, cacheTone, cachePaint, colorForTone, GOOD_OPTIONS } from "../src/cache-segment.ts";
 import { clineTokenCandidates, probeTokens } from "../src/cline-token.ts";
 import { apinexBalance, clineWindows, codexWindows, minimaxWindows, opencodeWindows, toMs } from "../src/quota-windows.ts";
+import { codebuddyCredits, creditChip, isCodebuddyModel, readCodebuddyToken, type CodebuddyCredits } from "../src/codebuddy-credits.ts";
 import type { ApinexBalance } from "../src/quota-windows.ts";
 import { nativeWindow } from "../src/native-window.ts";
 import { createRefreshQueue, providerIsStale } from "../src/quota-refresh.ts";
@@ -103,6 +109,8 @@ type QuotaState = {
   provider?: string;
   /** 창 게이지가 아닌 값 — APInex 잔액처럼 돈은 텍스트 칩으로 그린다. */
   balance?: ApinexBalance;
+  /** CodeBuddy 크레딧 — 5h/7d 창이 아니라 월 사이클 크레딧이라 따로 들고 있는다. */
+  credits?: CodebuddyCredits;
 };
 
 // ── gauge colors ──
@@ -123,7 +131,7 @@ function gaugeColor(label: string, used: number): GaugeColor {
 // can step it down for 256/16-color terminals.
 const TC_SKY = "38;2;109;167;236";
 // 창 게이지(5h/7d/30d)는 한 정체성 색을 공유한다 — 색이 종류를 말하고, 숫자가 한도를 말한다.
-const SKY_LABELS = new Set(["5h", "7d", "30d"]);
+const SKY_LABELS = new Set(["5h", "7d", "30d", "cb"]);
 function paintTC(seq: string, text: string, bold = false): string {
   return `\u001b[${bold ? "1;" : ""}${seq}m${text}\u001b[0m`;
 }
@@ -174,6 +182,7 @@ function providerLabel(p?: string): string {
   if (!p) return "?";
   const known: Record<string, string> = {
     anthropic: "Anthropic",
+    "9router": "9Router",
     "claude-bridge": "Claude",
     "openai-codex": "Codex",
     openai: "OpenAI",
@@ -452,6 +461,24 @@ async function fetchCline(tokens: string[]) {
 // APInex 잔액 — 같은 키로 모델을 부르고 /v1/balance 가 지갑(balance_usd) + 키별 사용량
 // (api_key.spent_usd)을 준다. 5h/7d 창이 아니라 돈이라 게이지가 아니라 텍스트 칩이다.
 // 응답 해석은 src/quota-windows.ts 의 apinexBalance 한 곳에서만.
+// CodeBuddy 크레딧 — 9router 가 codebuddy-intl 에 쓰는 것과 같은 엔드포인트.
+// 토큰은 9router DB 에서 읽기만 한다(갱신하면 9router 의 다음 요청이 401 로 죽는다).
+const CODEBUDDY_USAGE_URL = "https://www.codebuddy.ai/v2/billing/meter/get-user-resource";
+const NINE_ROUTER_DB = join(homedir(), ".9router", "db", "data.sqlite");
+async function fetchCodebuddyCredits(): Promise<CodebuddyCredits | null> {
+  const token = await readCodebuddyToken(NINE_ROUTER_DB);
+  if (!token) return null;
+  const combined = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  const res = await fetch(CODEBUDDY_USAGE_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: "{}",
+    signal: combined,
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return codebuddyCredits(await res.json());
+}
+
 const APINEX_BASE = process.env.APINEX_API_BASE?.trim() || "https://api.apinex.bond";
 async function apinexApiKey(ctx: ExtensionContext): Promise<string | undefined> {
   try {
@@ -560,7 +587,7 @@ async function fetchMiniMax(): Promise<QuotaChip[]> {
 
 // per-provider cache (anthropic 5min, others 60s)
 const quotaCache = new Map<string, QuotaState>();
-const TTL: Record<string, number> = { anthropic: 5 * 60_000, "claude-bridge": 5 * 60_000, "openai-codex": 60_000, "opencode-go": 60_000, "cline-bridge": 60_000, clinepass: 60_000, cline: 60_000, minimax: 60_000, "minimax-cn": 60_000, apinex: 60_000 };
+const TTL: Record<string, number> = { anthropic: 5 * 60_000, "claude-bridge": 5 * 60_000, "openai-codex": 60_000, "opencode-go": 60_000, "cline-bridge": 60_000, clinepass: 60_000, cline: 60_000, minimax: 60_000, "minimax-cn": 60_000, apinex: 60_000, "9router": 60_000 };
 
 async function refreshQuotas(ctx: ExtensionContext, force = false): Promise<QuotaState> {
   const provider = (() => { try { return ctx.model?.provider; } catch { return undefined; } })();
@@ -571,7 +598,11 @@ async function refreshQuotas(ctx: ExtensionContext, force = false): Promise<Quot
   // 모델 무관하게 같은 값을 돌려줘서, 띄우면 오해만 유발한다.
   const isFreeModel = isCline && modelId.endsWith("-free");
   const baseKey = provider ?? "none";
-  const key = isCline ? `${baseKey}:${isFreeModel ? "free" : "paid"}` : baseKey;
+  // 9router 는 한 provider 아래 무료(oc/*)와 유료 구독(cbai/*) 모델이 섞여 있다 —
+  // 모델마다 보여줄 것이 다르므로 캐시 키에 모델 id 를 넣는다. 안 넣으면 무료
+  // 모델을 쓰다 cbai 로 바꿀 때 60초 동안 빈 캐시가 그대로 보인다(Cline 0.3.3 과
+  // 같은 회귀).
+  const key = isCline ? `${baseKey}:${isFreeModel ? "free" : "paid"}` : provider === "9router" ? `${baseKey}:${modelId}` : baseKey;
   const now = Date.now();
   const cached = quotaCache.get(key);
   if (!force && cached && now - cached.at < (TTL[baseKey] ?? 60_000)) return cached;
@@ -599,6 +630,11 @@ async function refreshQuotas(ctx: ExtensionContext, force = false): Promise<Quot
     } else if (provider === "opencode" || provider === "opencode-go") {
       state.chips = await fetchOpenCodeGo(ctx);
       if (state.chips.length === 0) state.error = "no-go-config";
+    } else if (provider === "9router" && (await isCodebuddyModel(NINE_ROUTER_DB, modelId))) {
+      // 9router 경유 CodeBuddy 크레딧. 무료 모델(oc/*, crow/*)은 구독 크레딧을
+      // 쓰지 않으므로 여기 오지 않는다 — 모델 id 나 콤보 구성에 cbai/ 가 있어야 한다.
+      state.credits = await fetchCodebuddyCredits() ?? undefined;
+      if (!state.credits) state.error = "no-credits";
     } else if (provider === "apinex") {
       // APInex — 게이지가 아니라 돈. 지갑 잔액 + 키별 사용량을 텍스트 칩으로.
       const key = await apinexApiKey(ctx);
@@ -629,6 +665,7 @@ async function refreshQuotas(ctx: ExtensionContext, force = false): Promise<Quot
     // keep last good chips on transient failure
     if (cached?.chips.length) state.chips = cached.chips;
     if (cached?.balance) state.balance = cached.balance;
+    if (cached?.credits) state.credits = cached.credits;
   }
   state.at = Date.now();
   quotaCache.set(key, state);
@@ -744,6 +781,18 @@ function renderLine(
     const seg = [`$${b.spentUsd.toFixed(2)} spent`, `$${b.balanceUsd.toFixed(2)} left`];
     if (b.limitUsd != null) seg.push(`$${b.limitUsd.toFixed(2)} cap`);
     parts.push(b.limitReached ? t.fg("error", seg.join(" · ")) : t.fg("dim", seg.join(" · ")));
+  }
+  // CodeBuddy 크레딧 — 5h/7d 창이 아니라 월 사이클 크레딧이다. 총량은 매일
+  // 체크인 보상으로 변하므로 분모를 상수로 박지 않고 응답에서 합산한 값을 쓴다.
+  if (quota.credits) {
+    const chip = creditChip(quota.credits);
+    const tail = fmtReset(quota.credits.resetsAt);
+    const seg = [
+      gaugeBar(t, "cb", chip.usedPct),
+      t.fg("accent", `${chip.left} left`),
+      t.fg("dim", `${chip.used} used`),
+    ];
+    parts.push(t.fg("accent", "⬡ ") + seg.join(" ") + (tail ? t.fg("dim", ` ${tail}`) : ""));
   }
   // cost
   if (stats.cost > 0) parts.push(t.fg("dim", `$${stats.cost.toFixed(2)}`));
@@ -1050,13 +1099,16 @@ export default function (pi: ExtensionAPI) {
         const bal = quota.balance
           ? `$${quota.balance.spentUsd.toFixed(2)} spent · $${quota.balance.balanceUsd.toFixed(2)} left${quota.balance.limitUsd != null ? ` · cap $${quota.balance.limitUsd.toFixed(2)}` : ""}`
           : "";
+        const credits = quota.credits
+          ? `⬡ ${quota.credits.used} used · ${quota.credits.remain} left · ${quota.credits.total} total · cycle ${quota.credits.cycleUsed}/${quota.credits.cycleSize}${quota.credits.resetsAt ? ` (⏳ ${fmtReset(quota.credits.resetsAt)})` : ""}`
+          : "";
         const chips = quota.chips.map((c) => {
           const used = Math.max(0, Math.min(100, Math.round(100 - c.remainPct)));
           const reset = fmtReset(c.resetsAt);
           // Cline 창은 rolling 이라 리셋이 없다 — 빈 괄호를 남기지 않는다.
           return reset ? `${c.label} ${used}% (⏳ ${reset})` : `${c.label} ${used}%`;
         }).join(", ");
-        const q = [bal, chips].filter(Boolean).join(" · ") || quota.error || "no data";
+        const q = [bal, credits, chips].filter(Boolean).join(" · ") || quota.error || "no data";
         ctx.ui.notify(`quotas [${quota.provider ?? "?"}]: ${q}`, "info");
         return;
       }

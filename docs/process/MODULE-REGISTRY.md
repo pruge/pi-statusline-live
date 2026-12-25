@@ -27,7 +27,8 @@ first.
 | Module | Source paths | Responsibility | Status | Group |
 | --- | --- | --- | --- | --- |
 | `meta` | none | Discussion, audit, and planning only | exception |  |
-|  |  |  |  |  |
+| `footer` | `extensions/` | Statusline extension entry: footer rendering, timers, quota refresh, commands | active | Pi Statusline Live |
+| `parsers` | `src/` | Pure parsing and display helpers for quotas, credits, context gauge, cache segment, pane badge | active | Pi Statusline Live |
 
 Add one row per source area. Source paths are relative to the repository root and may be globs.
 `Group` is an optional display heading: it groups module rows in the OpenBoard module list and is
