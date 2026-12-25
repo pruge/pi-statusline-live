@@ -1,7 +1,7 @@
 {
   "name": "pi-statusline-live",
-  "version": "0.3.5",
-  "description": "Realtime pi statusline: wierdbytes-style footer (model/path/git/context/cost/tokens) + live Anthropic 5h/7d, Codex 5h/7d, OpenCode Go 5h/7d/30d, Cline 5h/7d/30d, MiniMax 5h/7d quotas + APInex balance chip",
+  "version": "0.3.6",
+  "description": "Realtime pi statusline: wierdbytes-style footer (model/path/git/context/cost/tokens) + live Anthropic 5h/7d, Codex 5h/7d, OpenCode Go 5h/7d/30d, Cline 5h/7d/30d, MiniMax 5h/7d quotas + APInex balance chip · 9router usage 실패(0토큰) 방어",
   "type": "module",
   "license": "MIT",
   "author": "pruge",
@@ -44,6 +44,6 @@
   },
   "scripts": {
     "check": "npx --yes esbuild extensions/*.ts --outdir=/tmp/pi-statusline-check --log-level=warning",
-    "test": "node src/cache-segment.test.mjs && node src/quota-windows.test.mjs && node src/cline-token.test.mjs && node src/quota-refresh.test.mjs && node src/cap-chip.test.mjs && node src/native-window.test.mjs && node src/context-gauge.test.mjs && node src/progress-strip.test.mjs"
+    "test": "node src/pane-badge.test.mjs && node src/cache-segment.test.mjs && node src/quota-windows.test.mjs && node src/cline-token.test.mjs && node src/quota-refresh.test.mjs && node src/cap-chip.test.mjs && node src/native-window.test.mjs && node src/context-gauge.test.mjs && node src/progress-strip.test.mjs"
   }
 }

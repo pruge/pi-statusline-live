@@ -5,6 +5,10 @@
  *  - @wierdbytes/pi-statusline (base UI: model / path / git / context / cost / tokens)
  *  - @latentminds/pi-quotas (realtime quota fetch: Anthropic 5h/7d, Codex 5h/7d, OpenCode Go 5h/7d/monthly)
  *
+ * 0.3.6: 푸터 첫 줄 우측 끝은 pane 주소 badge 다 — pi-message 미러
+ *   (~/.pi/agent/pi-message/badges/<key>.json, key = HC_TERMINAL_ID ??
+ *   HERDR_PANE_ID ?? PI_SESSION_ID ?? pid-<pid>)를 읽어 표시한다. title 과
+ *   session-titles 읽기·정렬·watch 는 제거했다. 파일이 없으면 출력은 바이트 동일.
  * 0.3.5: 턴 도는 중에도 컨텍스트 게이지가 움직인다 — pi 는 어시스턴트 메시지를
  *   message_end 에서 세션에 넣으므로 getContextUsage() 는 턴 시작 시점에서 멈춰 있고,
  *   ACP 턴(usage=0, 도구 결과 없는 어시스턴트 메시지 하나)은 턴 내내 숫자가
@@ -18,7 +22,7 @@
  *   사라졌다. 같은 값을 입력창 위 위젯(aboveEditor)으로 다시 세운다 — 한 상태가 한 줄,
  *   키 알파벳 순, dim + 폭 자르기. 값은 footerData.getExtensionStatuses() 를 render
  *   시점에 읽는다(setStatus 가 requestRender 를 부르므로 구독·타이머 없음). 상태가 없으면
- *   0줄이라 프롬프트 위 여백이 늘지 않고, footer 의 모델/토큰/쿼터/타이틀은 그대로다.
+ *   0줄이라 프롬프트 위 여백이 늘지 않고, footer 의 모델/토큰/쿼터는 그대로다.
  * 0.3.3: Codex account id 를 pi auth(`~/.pi/agent/auth.json` 의 openai-codex)에서도 읽는다.
  *   `av harden codex`(keyring 모드)는 `~/.codex/auth.json` 을 삭제하므로, 그 파일만 보면
  *   토큰은 있는데 accountId 가 없어 5h/7d 게이지가 사라진다. 기존 파일은 폴백으로 유지.
@@ -61,7 +65,7 @@
 
 import { capChip } from "../src/cap-chip.ts";
 import { statusLines } from "../src/progress-strip.ts";
-import { contextGauge, overlayInFlight, streamTokens, type ContextGauge } from "../src/context-gauge.ts";
+import { contextGauge, holdIfImplausible, overlayInFlight, streamTokens, type ContextGauge } from "../src/context-gauge.ts";
 import { cacheRatio, cacheReadLabel, cacheReadSuffix, cacheTone, cachePaint, colorForTone, GOOD_OPTIONS } from "../src/cache-segment.ts";
 import { clineTokenCandidates, probeTokens } from "../src/cline-token.ts";
 import { apinexBalance, clineWindows, codexWindows, minimaxWindows, opencodeWindows, toMs } from "../src/quota-windows.ts";
@@ -69,80 +73,18 @@ import type { ApinexBalance } from "../src/quota-windows.ts";
 import { nativeWindow } from "../src/native-window.ts";
 import { createRefreshQueue, providerIsStale } from "../src/quota-refresh.ts";
 import { detectColorMode, downgradeAnsi, foldLines, paintLiteral } from "../src/ansi.ts";
+import { readBadgeText, rightAlignBadge } from "../src/pane-badge.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, watch } from "node:fs";
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
-// ── session title (pi-title 이 쓴 미러 읽기 — 패키지 간 import 금지라 복제) ──
-// dir: ~/.pi/agent/session-titles/ · file: <key>.json · shape: { v:1, title, at }
-// key = HERDR_PANE_ID ?? PI_SESSION_ID ?? pid-<pid> (pi-title 미러와 동일식).
-const ANSI_TITLE_RE = /\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*(?:\x07|\x1b\\)|\x1b[PX^_][^\x1b]*\x1b\\/g;
-function sanitizeTitleKey(k: string): string {
-	return String(k ?? "").replace(/[^A-Za-z0-9_.:#-]/g, "-").slice(0, 128) || "unknown";
-}
-function titleFileKey(env: NodeJS.ProcessEnv = process.env): string {
-	const k = env.HERDR_PANE_ID?.trim() || env.PI_SESSION_ID?.trim() || `pid-${process.pid}`;
-	return sanitizeTitleKey(k);
-}
-/** 이 세션의 타이틀. 없으면 "" — spawn 없이 fs 직접, render 폴링에 안전. */
-function readSessionTitle(env: NodeJS.ProcessEnv = process.env): string {
-	try {
-		const p = join(homedir(), ".pi", "agent", "session-titles", `${titleFileKey(env)}.json`);
-		if (!existsSync(p)) return "";
-		const v = JSON.parse(readFileSync(p, "utf8")) as Record<string, unknown>;
-		const t = typeof v?.title === "string" ? v.title : "";
-		return t.replace(/\s+/g, " ").trim().slice(0, 40).trim();
-	} catch { return ""; }
-}
-function stripAnsiForTitleWidth(s: string): string {
-	return s.replace(ANSI_TITLE_RE, "");
-}
-/** 터미널이 2칸으로 그리는 Emoji·심볼 범위 — pi-tui visibleWidth와 일치. */
-function isWide2(codePoint: number): boolean {
-	return (codePoint >= 0x2600 && codePoint <= 0x27BF) ||
-		(codePoint >= 0x2B50 && codePoint <= 0x2B55) ||
-		(codePoint >= 0x1F000 && codePoint <= 0x1F9FF) ||
-		(codePoint >= 0xFE00 && codePoint <= 0xFE0F);
-}
-/** 표시 폭 — 한글·CJK·이모지는 2칸. 우측 끝 정렬의 자릿수 계산용. */
-function titleDisplayWidth(s: string): number {
-	const t = stripAnsiForTitleWidth(s);
-	let w = 0;
-	for (const ch of t) {
-		const c = ch.codePointAt(0) ?? 0;
-		w += c >= 0x1100 && (c <= 0x115f || c === 0x2329 || c === 0x232a ||
-			(c >= 0x2e80 && c <= 0xa4cf) ||
-			(c >= 0xac00 && c <= 0xd7a3) ||
-			(c >= 0xf900 && c <= 0xfaff) ||
-			(c >= 0xfe30 && c <= 0xfe4f) ||
-			(c >= 0xff00 && c <= 0xff60) ||
-			(c >= 0xffe0 && c <= 0xffe6) ||
-			(c >= 0x20000 && c <= 0x3fffd) ||
-			isWide2(c)) ? 2 : 1;
-	}
-	return w;
-}
-/**
- * 푸터 첫 줄 우측 끝 정렬 — `row + 공백 + ✎ title` 이 width 칸에 딱 맞는다.
- * row 는 이미 truncate 된 ANSI 문자열. 좁으면 row 를 잘라 타이틀 자리를 만든다
- * (타이틀이 잘리면 명패가 아니다). 타이틀이 없으면 입력을 그대로 돌려준다.
- */
-function titleRightAligned(row: string, title: string, width: number): string {
-	const t = String(title ?? "").replace(/\s+/g, " ").trim().slice(0, 40).trim();
-	if (!t || width <= 0) return row;
-	const suffix = `✎ ${t}`;
-	const sw = titleDisplayWidth(suffix);
-	const rw = titleDisplayWidth(row);
-	const gap = width - rw - sw;
-	if (gap >= 1) return row + " ".repeat(gap) + suffix;
-	// 좁음: 타이틀 폭 + 공백 1칸을 남기고 row 를 자른다(ANSI 안전).
-	const room = Math.max(0, width - sw - 1);
-	const cut = truncateToWidth(row, Math.max(0, room - 1) || 0);
-	return (cut ? cut + " " : "") + suffix;
-}
+// ── pane 주소 badge (pi-message 미러 읽기 — 패키지 간 import 금지라 복제) ──
+// dir: ~/.pi/agent/pi-message/badges/ · file: <key>.json · shape: { v:1, text, at }
+// key = HC_TERMINAL_ID ?? HERDR_PANE_ID ?? PI_SESSION_ID ?? pid-<pid>.
+// 표시·정렬은 src/pane-badge.ts 가 맡는다. 파일이 없으면 "" 이라 푸터는 그대로다.
 
 // ── config ──
 const REFRESH_MS = 60_000;
@@ -713,6 +655,12 @@ function renderPhase(t: any, phase: Phase, toolName: string, thinkLevel: string,
 // message_end(assistant) / agent_settled / session_start 에서 0 으로 지난다.
 let inFlight = 0;
 
+// 마지막으로 성립한 게이지 — 0 토큰 보고를 걸러내는 기준이다.
+// 어떤 프로바이더(9router 경유 실측)는 마지막 usage 청크를 prompt_tokens:0 으로
+// 보내고, pi 는 last-wins 로 그것을 기록한다. 0 은 관측이 아니라 보고 실패이므로
+// 직전 값을 유지한다(holdIfImplausible). session_start 에서 함께 지운다.
+let lastGauge: ContextGauge = null;
+
 // ── render (footer line) ──
 function renderLine(
   ctx: ExtensionContext, width: number, quota: QuotaState,
@@ -731,6 +679,9 @@ function renderLine(
   try {
     ctxGauge = contextGauge(ctx.getContextUsage(), ctx.model?.contextWindow ?? 0);
   } catch { /* ignore */ }
+  // 보고가 0 으로 떨어지면 직전 값을 유지한다(보고 실패 ≠ 빈 컨텍스트).
+  ctxGauge = holdIfImplausible(lastGauge, ctxGauge);
+  if (ctxGauge?.known) lastGauge = ctxGauge;
   // 턴 도는 중에는 base(세션)가 멈춰 있다 — 아직 세션에 없는 현재 메시지를 얹는다.
   ctxGauge = overlayInFlight(ctxGauge, inFlight);
 
@@ -896,33 +847,6 @@ export default function (pi: ExtensionAPI) {
   let toolName = "";
   let thinkLevel = "";
   let tick = 0;
-  // session-title watch — /title 은 turn 없이 실행돼 turn_end 가 안 온다.
-  // pi-title 은 tmp+rename 원자 쓰기라 디렉터리를 본다. spawn 없이 fs 직접.
-  let titleWatch: ReturnType<typeof watch> | null = null;
-  let titleWatchTimer: ReturnType<typeof setTimeout> | null = null;
-  function watchTitles(ctx: ExtensionContext) {
-    if (titleWatch) return;
-    try {
-      const dir = join(homedir(), ".pi", "agent", "session-titles");
-      if (!existsSync(dir)) return;
-      const key = `${titleFileKey()}.json`;
-      const w = watch(dir, (_ev, name) => {
-        if (String(name ?? "") !== key) return; // 남의 pane 타이틀에 흔들리지 않는다
-        if (titleWatchTimer) clearTimeout(titleWatchTimer);
-        titleWatchTimer = setTimeout(() => { titleWatchTimer = null; currentCtx = ctx; repaint(); }, 120);
-      });
-      w.on("error", () => { try { w.close(); } catch { /* ignore */ } if (titleWatch === w) titleWatch = null; });
-      (w as unknown as { unref?: () => void }).unref?.();
-      titleWatch = w;
-    } catch { /* watch 실패는 60s tick + turn_end 로 — 조용히 있는다 */ }
-  }
-  function stopTitleWatch() {
-    try { if (titleWatchTimer) clearTimeout(titleWatchTimer); } catch { /* ignore */ }
-    titleWatchTimer = null;
-    try { titleWatch?.close(); } catch { /* ignore */ }
-    titleWatch = null;
-  }
-
   function repaint() {
     try { tuiRef?.requestRender(); } catch { /* ignore */ }
   }
@@ -942,7 +866,6 @@ export default function (pi: ExtensionAPI) {
   function installFooter(ctx: ExtensionContext) {
     currentCtx = ctx;
     syncThinkLevel(ctx);
-    watchTitles(ctx); // /title 은 turn 없이 실행돼 turn_end 가 안 온다 — 미러를 직접 본다
     ctx.ui.setFooter((tui: any, _theme: any, footerData: any) => {
       tuiRef = tui as unknown as { requestRender(): void };
       footerDataRef = footerData;
@@ -953,14 +876,14 @@ export default function (pi: ExtensionAPI) {
         render(width: number): string[] {
           syncThinkLevel(ctx);
           const lines = renderLine(ctx, width, quota, phase, toolName, thinkLevel, tick);
-          // 세션 타이틀 → 첫 줄 우측 끝. 없으면 lines 그대로(바이트 동일).
+          // pane 주소 → 첫 줄 우측 끝. 없으면 lines 그대로(바이트 동일).
           try {
-            const title = readSessionTitle();
-            if (title && lines.length) {
-              const first = titleRightAligned(lines[0], title, width);
+            const badge = readBadgeText();
+            if (badge && lines.length) {
+              const first = rightAlignBadge(lines[0], badge, width, truncateToWidth);
               lines[0] = downgradeAnsi(first, resolveColorMode());
             }
-          } catch { /* 타이틀 실패는 푸터를 깨지 않는다 */ }
+          } catch { /* badge 실패는 푸터를 깨지 않는다 */ }
           return lines;
         },
       };
@@ -1024,6 +947,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("session_start", async (_e, ctx) => {
     currentCtx = ctx;
     inFlight = 0;
+    lastGauge = null;
     dropStaleQuota();
     if (!footerOn) return;
     installFooter(ctx);
@@ -1075,7 +999,6 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("session_shutdown", async () => {
     stopTimers();
-    stopTitleWatch();
     setPhase("idle");
     currentCtx = undefined;
     // Release singleton so the reloaded extension can take over the footer.

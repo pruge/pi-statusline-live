@@ -5,6 +5,11 @@
 //   돌려보내는 자리. 0 과 구분해야 정직하다 — 0% 로 그리면 컨텍스트가 비어
 //   있다는 거짓말이 된다(pi 내장 푸터는 ?/200k 로 그린다).
 // - null: 창 자체가 없다 → 아무것도 그리지 않는다.
+//
+// holdIfImplausible: 어떤 프로바이더(9router 경유 시 실측)는 어시스턴트 usage 의
+// 마지막 청크를 prompt_tokens:0 으로 보낸다. pi 는 last-wins 로 이걸 기록하므로
+// 게이지가 0/100k 처럼 **뒤로** 떨어진다. 앞 턴에 이미 N 토큰을 차지했다는 사실은
+// 변하지 않았으므로 0 은 관측이 아니라 보고 실패다 — 이전 값을 유지한다.
 export type ContextGauge =
 	| { known: true; tokens: number; percent: number; contextWindow: number }
 	| { known: false; contextWindow: number }
@@ -20,6 +25,21 @@ export function contextGauge(
 	const tokens = usage.tokens;
 	if (tokens === null || tokens === undefined) return { known: false, contextWindow: win };
 	return { known: true, tokens, percent: Math.floor((tokens * 100) / win), contextWindow: win };
+}
+
+/**
+ * 0 토큰 보고를 이전 관측으로 대체한다 — 표시 전용이다.
+ *
+ * `tokens === 0` 은 정상적으로 나올 수 있는 값이 아니다: 시스템 프롬프트만으로도
+ * 수천 토큰이 든다. 9router 경유 스트림에서 마지막 usage 청크가 `prompt_tokens: 0`
+ * 으로 오는 사례가 실측됐고(한국어 260k chars), 그대로 그리면 게이지가 바닥으로
+ * 떨어진다. 내용은 줄지 않았으므로 0 은 "모른다"에 가깝다 — 다만 unknown 으로
+ * 바꾸면 ? 로 깜빡이므로, 직전 값을 그대로 두는 쪽이 덜 놀랍다.
+ */
+export function holdIfImplausible(prev: ContextGauge, next: ContextGauge): ContextGauge {
+	if (!next || !next.known) return next;
+	if (next.tokens > 0) return next;
+	return prev && prev.known ? prev : next;
 }
 
 // 스트리밍 중인 어시스턴트 메시지의 in-flight 토큰 추정 — 표시 전용이다.

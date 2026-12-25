@@ -1,0 +1,21 @@
+{
+  "floorplan": {
+    "model": "9router/agnes-3.0-flash",
+    "effort": "high"
+  },
+  "openboard": {
+    "project": "PSL",
+    "agent": "pi"
+  },
+  "pstack": {
+    "playbooks": "~/.pi/agent/git/github.com/michael-denyer/pstack-claude/plugins/pstack/skills/poteto-mode/playbooks",
+    "develop": {
+      "model": "openai-codex/gpt-6-luna",
+      "effort": "high"
+    },
+    "review": {
+      "model": "openai-codex/gpt-6-luna",
+      "effort": "high"
+    }
+  }
+}

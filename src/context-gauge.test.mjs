@@ -1,7 +1,7 @@
 // known / unknown 구분 회귀 — "모른다"가 0% 로 낙수되면 게이지가 빈 컨텍스트를
 // 주장한다(실측: compaction 직후 세션이 계속 0/200k 로 보였다).
 import assert from "node:assert/strict";
-const { contextGauge, streamTokens, overlayInFlight } = await import("./context-gauge.ts");
+const { contextGauge, holdIfImplausible, streamTokens, overlayInFlight } = await import("./context-gauge.ts");
 
 // pi 의 post-compaction truth: tokens/percent 모두 null, 창은 살아 있다.
 assert.deepEqual(contextGauge({ tokens: null, percent: null, contextWindow: 200_000 }, 200_000), {
@@ -53,5 +53,27 @@ assert.deepEqual(
 	"모른다 + 진행분 = 여전히 모른다 — 0% 로 떨어지지 않는다",
 );
 assert.equal(overlayInFlight(null, 50_000), null);
+
+// ── 0 토큰 보고 걸러내기 (9router 경유 스트림 회귀) ──
+// 9router 는 마지막 usage 청크를 prompt_tokens:0 으로 보내는 경우가 있다(한국어
+// 260k chars 실측). pi 는 last-wins 로 기록하므로 그대로 그리면 게이지가 바닥으로
+// 떨어진다 — 내용은 줄지 않았으므로 직전 값을 유지한다.
+const prev = { known: true, tokens: 78_145, percent: 39, contextWindow: 200_000 };
+assert.deepEqual(
+	holdIfImplausible(prev, { known: true, tokens: 0, percent: 0, contextWindow: 200_000 }),
+	prev,
+	"0 토큰 보고는 관측이 아니라 보고 실패 — 직전 값을 유지한다",
+);
+// 정상 증가는 그대로 통과.
+const grown = { known: true, tokens: 90_000, percent: 45, contextWindow: 200_000 };
+assert.deepEqual(holdIfImplausible(prev, grown), grown, "정상 값은 가로채지 않는다");
+// 직전 값이 없으면 0 도 그대로 둔다 — 판단 근거가 없을 때 숫자를 지어내지 않는다.
+const zero = { known: true, tokens: 0, percent: 0, contextWindow: 200_000 };
+assert.deepEqual(holdIfImplausible(null, zero), zero, "직전 관측이 없으면 0 을 유지");
+assert.deepEqual(holdIfImplausible({ known: false, contextWindow: 200_000 }, zero), zero, "unknown 직전값으로는 대체하지 않는다");
+// unknown / null 은 그대로 — compaction 직후 ? 표시를 막지 않는다.
+const unknown = { known: false, contextWindow: 200_000 };
+assert.deepEqual(holdIfImplausible(prev, unknown), unknown, "unknown 은 가로채지 않는다");
+assert.equal(holdIfImplausible(prev, null), null, "게이지 없음은 그대로");
 
 console.log("context-gauge.test.mjs: all green");
